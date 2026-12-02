@@ -1,0 +1,10 @@
+{
+ "common": {
+  "REGIME_MA": 1,
+  "REGIME_LOOKBACK": 1,
+  "REGIME_BAND": 1.0
+ },
+ "backtest": {
+  "REGIME_NOTE": "sample"
+ }
+}

@@ -1,0 +1,38 @@
+# swing-lab-engine
+
+스윙 스크리너(매일)와 백테스트(수동) 실행 코드. 매매 규칙 값은 비공개 저장소의 `config.yaml` 에 있다(`config.sample.yaml` 은 자리 표시).
+
+이 저장소에는 **실행 코드와 워크플로만** 있다. 프롬프트 원문, 전략 수치, 결과·장부는 비공개 저장소(`swing-lab`)에 있고 실행할 때만 읽는다.
+
+## 구조
+
+| 위치 | 내용 |
+|---|---|
+| 이 저장소 | 파이썬 코드, GitHub Actions 워크플로, 테스트, 예시 값(`core.sample/`) |
+| 비공개 저장소 `core/params.json` | 전략 수치·기준값 |
+| 비공개 저장소 `core/prompts/*.txt` | AI 프롬프트 원문 |
+| 비공개 저장소 나머지 | 설정, 결과, 실행 기록(`logs/`) |
+
+## 실행 방식
+
+1. 워크플로가 비공개 저장소를 받는다 (`CORE_REPO_TOKEN`, 그 저장소 하나만 읽고 쓰는 토큰).
+2. 이 저장소를 그 안의 `.engine/` 에 받는다.
+3. 비공개 저장소 폴더에서 `python .engine/<스크립트>` 를 돌린다. `CORE_DIR=core`.
+4. 결과와 실행 기록을 비공개 저장소에 커밋한다.
+
+단계 출력은 공개 실행 화면에 찍지 않는다(`tools/quiet.sh`). 화면에는 종료 코드만 남고, 내용은 비공개 저장소 `logs/` 에 저장된다.
+예약 실행은 저장소 변수 `AUTORUN=true` 일 때만 돈다.
+
+## 로컬 테스트
+
+```bash
+pip install -r requirements.txt pytest
+python -m pytest -q tests        # 예시 값만 사용, 비밀 없음
+```
+
+`CORE_DIR` 없이 스크립트를 돌리면 멈춘다. 예시 값으로 실전이 도는 일을 막기 위해서다.
+
+## 필요한 Secrets / Variables
+
+- Secrets: `CORE_REPO_TOKEN`
+- Variables: `AUTORUN`

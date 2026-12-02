@@ -1,0 +1,42 @@
+# 예시 설정 (자리 표시). 실제 값은 비공개 저장소의 config.yaml 에 있고, 실행할 때 그 파일을 읽는다.
+rules:
+  universe: sp1500
+  min_price: 1
+  min_dollar_volume_m: 1
+  require_above_sma200: true
+  require_spy_above_sma200: true
+  min_rs_63d: 1
+  min_pct_of_52w_high: 1
+  rsi_entry: 1
+  earnings_exclude_days: 1
+  exclude_recent_earnings_days: 1
+  exit_sma: 1
+  max_hold_days: 1
+  atr_stop_mult: 1
+  rank_by: rs
+screener:
+  max_results: 1
+backtest:
+  start: '2015-01-01'
+  max_positions: 1
+  slippage_bps: 1
+  earnings_fetch_max_minutes: 1
+  earnings_sleep_sec: 1
+  grid:
+    rsi_entry:
+    - 1
+    - 1
+    - 1
+    max_hold_days:
+    - 1
+    - 1
+    atr_stop_mult:
+    - 1
+    - 1
+  walk_forward:
+    train_years: 1
+    test_years: 1
+    min_trades: 1
+  monte_carlo:
+    runs: 1
+    block_days: 1
