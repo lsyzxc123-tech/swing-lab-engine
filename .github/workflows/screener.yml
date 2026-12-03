@@ -5,7 +5,7 @@ name: 스크리너 (매일)
 
 on:
   schedule:
-    - cron: "30 22 * * 1-5"   # 미국 장 마감 뒤
+    - cron: "37 22 * * 1-5"   # 미국 장 마감 뒤
   workflow_dispatch:
 
 permissions:
