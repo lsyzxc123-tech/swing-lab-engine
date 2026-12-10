@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+import market_session   # 미국 거래일 회차 (실행 제어만, 전략과 무관)
+
 from common import (add_indicators, download_prices, entry_mask, get_universe,
                     load_config, md_table, round2, write_markdown)
 
@@ -50,6 +52,11 @@ def main():
     print("[2/3] 종목 데이터")
     p = download_prices(get_universe(r["universe"]), start)
     asof = p["Close"].index[-1]
+    target = os.getenv("TARGET_SESSION", "")   # 게이트가 정한 회차(미국 거래일). 없으면 예전대로 최신 자료로 진행
+    if target and f"{asof:%Y-%m-%d}" != target:
+        print(f"회차 {target} 자료 미준비(최신 {asof:%Y-%m-%d}) — 저장 없이 건너뜀")
+        market_session.mark("not_ready")
+        return
     spy = mk["Close"]["SPY"].reindex(p["Close"].index).ffill()
     ind = add_indicators(p, spy, [r["exit_sma"]])
 
