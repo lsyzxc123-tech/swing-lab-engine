@@ -19,9 +19,9 @@ import common  # noqa: E402
 import screener  # noqa: E402
 
 # 시험용 임의 규칙 (실제 설정과 무관)
-RULES = {"universe": "sp500", "min_price": 5, "min_dollar_volume_m": 1, "require_above_sma200": True,
-         "require_spy_above_sma200": True, "min_rs_63d": 0, "min_pct_of_52w_high": 80, "rsi_entry": 10,
-         "earnings_exclude_days": 3, "exclude_recent_earnings_days": 2, "exit_sma": 5, "max_hold_days": 3,
+RULES = {"universe": "sp500", "min_price": 3, "min_dollar_volume_m": 1, "require_above_sma200": True,
+         "require_spy_above_sma200": True, "min_rs_63d": 2, "min_pct_of_52w_high": 80, "rsi_entry": 15,
+         "earnings_exclude_days": 3, "exclude_recent_earnings_days": 2, "exit_sma": 7, "max_hold_days": 3,
          "atr_stop_mult": 0, "rank_by": "rs"}
 BT = {"slippage_bps": 0, "max_positions": 2}
 
@@ -51,7 +51,7 @@ def test_atr_uses_the_gap_from_the_previous_close():
 
 def _one(**over):
     """모든 조건을 통과하는 한 칸짜리 입력. over 로 한 가지만 바꾼다."""
-    ind = {"dv50": np.array([5e6]), "rs63": np.array([1.0]), "hi252": np.array([100.0]), "rsi2": np.array([5.0]),
+    ind = {"dv50": np.array([5e6]), "rs63": np.array([6.0]), "hi252": np.array([100.0]), "rsi2": np.array([5.0]),
            "sma200": np.array([50.0]), "spy_up": np.array([1.0]), "earn_ok": np.array([1.0])}
     c = np.array([over.pop("c", 90.0)])
     ind.update({k: np.array([v]) for k, v in over.items()})
@@ -59,11 +59,11 @@ def _one(**over):
 
 
 @pytest.mark.parametrize("change", [
-    {"c": 4.0, "hi252": 4.0, "sma200": 1.0},   # 가격 하한
+    {"c": 2.0, "hi252": 2.0, "sma200": 1.0},   # 가격 하한
     {"dv50": 0.5e6},                            # 거래대금
-    {"rs63": -0.1},                             # 상대강도
+    {"rs63": 1.9},                             # 상대강도
     {"hi252": 200.0},                           # 52주 고점 대비
-    {"rsi2": 10.0},                             # RSI 는 '미만'
+    {"rsi2": 15.0},                             # RSI 는 '미만'
     {"sma200": 90.0},                           # 200일선은 '초과'
     {"spy_up": 0.0},                            # 시장 필터
     {"earn_ok": 0.0},                           # 실적 창
@@ -197,8 +197,8 @@ def _arrays(n, cols=1, **over):
     """신호가 한 번도 안 나는 기본 판. 시험마다 필요한 칸만 바꾼다."""
     A = {k: np.full((n, cols), 100.0) for k in ("Open", "High", "Low", "Close")}
     A.update({"sma200": np.full((n, cols), 50.0), "rsi2": np.full((n, cols), 50.0), "dv50": np.full((n, cols), 5e6),
-              "rs63": np.full((n, cols), 1.0), "hi252": np.full((n, cols), 100.0), "atr14": np.full((n, cols), 1.0),
-              "spy_up": np.ones((n, cols)), "earn_ok": np.ones((n, cols)), "sma5": np.full((n, cols), 1e9)})
+              "rs63": np.full((n, cols), 6.0), "hi252": np.full((n, cols), 100.0), "atr14": np.full((n, cols), 1.0),
+              "spy_up": np.ones((n, cols)), "earn_ok": np.ones((n, cols)), "sma7": np.full((n, cols), 1e9)})
     for k, v in over.items():
         A[k] = v
     return A
@@ -219,7 +219,7 @@ def test_signal_at_close_fills_next_open_and_time_exit_counts_trading_days():
 def test_sma_exit_and_stop_fill_prices():
     A = _arrays(6)
     A["rsi2"][0, 0] = 5.0
-    A["sma5"][2, 0] = 90.0                                   # 2일 종가가 청산선 위 → 3일 시가 청산
+    A["sma7"][2, 0] = 90.0                                   # 2일 종가가 청산선 위 → 3일 시가 청산
     _, _, tr = backtest.simulate(A, RULES, BT, 0, 6)
     assert [(t[1], t[2], t[5]) for t in tr] == [(1, 3, "SMA청산")]
 
@@ -238,7 +238,7 @@ def test_sma_exit_and_stop_fill_prices():
 def test_position_limit_picks_by_rank_and_never_overspends():
     A = _arrays(6, cols=4)
     A["rsi2"][0, :] = 5.0
-    A["rs63"][0, :] = [1.0, 9.0, 3.0, 7.0]
+    A["rs63"][0, :] = [3.0, 9.0, 4.0, 7.0]
     eq, inv, tr = backtest.simulate(A, RULES, BT, 0, 6)
     assert sorted(t[0] for t in tr) == [1, 3]                # 자리 2개 → 상대강도 높은 둘
     assert inv.max() <= 1 + 1e-12 and (eq > 0).all()
@@ -318,7 +318,7 @@ def test_pf_and_trade_stats_handle_empty_and_one_sided_results():
 def test_walk_forward_test_windows_follow_training_and_do_not_overlap():
     rules = dict(RULES, rsi_entry=40, min_pct_of_52w_high=50, min_rs_63d=-100)
     p, spy = _panel(11, n=1100)
-    ind = common.add_indicators(p, spy, [5])
+    ind = common.add_indicators(p, spy, [rules["exit_sma"]])
     ind["earn_ok"] = common.earnings_ok(p["Close"].index, p["Close"].columns, {}, rules)
     dates = p["Close"].index
     bt = dict(BT, start=f"{dates[260]:%Y-%m-%d}", grid={"rsi_entry": [20, 40], "max_hold_days": [2, 4]},
