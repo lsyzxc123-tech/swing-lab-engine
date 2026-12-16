@@ -20,7 +20,7 @@ import screener  # noqa: E402
 
 # 시험용 임의 규칙 (실제 설정과 무관)
 RULES = {"universe": "sp500", "min_price": 3, "min_dollar_volume_m": 1, "require_above_sma200": True,
-         "require_spy_above_sma200": True, "min_rs_63d": 2, "min_pct_of_52w_high": 80, "rsi_entry": 15,
+         "require_spy_above_sma200": True, "min_rs_63d": 2, "min_pct_of_52w_high": 80, "rsi_entry": 12,
          "earnings_exclude_days": 3, "exclude_recent_earnings_days": 2, "exit_sma": 7, "max_hold_days": 3,
          "atr_stop_mult": 0, "rank_by": "rs"}
 BT = {"slippage_bps": 0, "max_positions": 2}
@@ -63,7 +63,7 @@ def _one(**over):
     {"dv50": 0.5e6},                            # 거래대금
     {"rs63": 1.9},                             # 상대강도
     {"hi252": 200.0},                           # 52주 고점 대비
-    {"rsi2": 15.0},                             # RSI 는 '미만'
+    {"rsi2": 12.0},                             # RSI 는 '미만'
     {"sma200": 90.0},                           # 200일선은 '초과'
     {"spy_up": 0.0},                            # 시장 필터
     {"earn_ok": 0.0},                           # 실적 창
