@@ -114,3 +114,36 @@ def test_screener_excludes_upcoming_earnings_from_the_shown_list(tmp_path, monke
 def test_screener_fills_the_list_after_earnings_exclusions(tmp_path, monkeypatch):
     got, near = _screener_world(monkeypatch, tmp_path, n_ok=6, n_near=5, max_results=3)
     assert len(got) == 3
+
+
+# ───────── 최근 실적일 커버리지 (캐시 낡음 경고) ─────────
+def _d(*xs):
+    return np.array(xs, dtype="datetime64[D]")
+
+
+def test_recent_earnings_coverage_catches_a_stale_cache_that_overall_coverage_misses():
+    """전 종목에 날짜는 있지만(전체 커버리지 100%) 전부 오래전 날짜면 최근 커버리지는 0 → 경고 대상."""
+    names = ["A", "B", "C", "D"]
+    stale = {t: _d("2025-01-20", "2025-04-20", "2025-07-20") for t in names}
+    assert np.mean([t in stale for t in names]) * 100 == 100
+    assert backtest.recent_earnings_coverage(names, stale, pd.Timestamp("2026-06-30")) == 0
+
+
+def test_recent_earnings_coverage_is_full_for_a_fresh_cache_and_ignores_future_dates():
+    """반대 방향: 최근 분기 발표가 있으면 경고 안 남. 기준일 뒤 예정일·창 경계는 정확히 센다."""
+    asof = pd.Timestamp("2026-06-30")
+    earn = {"A": _d("2026-04-25"),                   # 창 안
+            "B": _d("2026-03-02"),                   # 정확히 asof-120일 = 창 경계(포함)
+            "C": _d("2026-03-01", "2026-07-20"),     # 창 밖 + 기준일 뒤 예정일만
+            "D": _d("2026-06-30")}                   # 기준일 당일(포함)
+    names = ["A", "B", "C", "D", "E"]                # E: 실적 정보 없음
+    assert backtest.recent_earnings_coverage(names, earn, asof) == pytest.approx(60.0)
+    assert backtest.recent_earnings_coverage(["A", "D"], earn, asof) == 100
+    assert backtest.recent_earnings_coverage([], earn, asof) == 0
+
+
+def test_backtest_report_adds_the_recent_coverage_warning():
+    """보고 메모에 최근 커버리지 경고가 붙는 경로가 main 안에 연결돼 있다 (기존 전체 커버리지 경고는 그대로)."""
+    s = open(os.path.join(ROOT, "backtest.py"), encoding="utf-8").read()
+    assert "recent_earnings_coverage(names, earn, asof)" in s
+    assert "실적일 커버리지 {coverage:.1f}% < 70%" in s
