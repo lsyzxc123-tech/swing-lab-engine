@@ -209,6 +209,20 @@ def monte_carlo(ret, runs, block, horizon=252, seed=42):
                         index=pd.Index(["나쁜 경우(하위 5%)", "중간(50%)", "좋은 경우(상위 5%)"], name="구분"))
 
 
+RECENT_EARNINGS_DAYS = 120   # 분기(약 91일) + 여유: 실적 발표가 정상이면 이 안에 한 번은 있음
+
+
+def recent_earnings_coverage(names, earn, asof, days=RECENT_EARNINGS_DAYS):
+    """기준일 asof 이전 days 일(asof 포함) 안에 실적일이 하나라도 있는 종목 비율(%).
+    전체 커버리지는 '날짜가 하나라도 있는 비율'이라 캐시가 낡아도 떨어지지 않는다 — 이 값이 낡음을 잡는다.
+    asof 뒤(예정) 날짜는 세지 않는다."""
+    if not len(names):
+        return 0.0
+    hi = np.datetime64(pd.Timestamp(asof).date(), "D")
+    lo = hi - np.timedelta64(days, "D")
+    return float(np.mean([t in earn and bool(((earn[t] >= lo) & (earn[t] <= hi)).any()) for t in names]) * 100)
+
+
 def main():
     cfg = load_config()
     rules, bt = cfg["rules"], cfg["backtest"]
@@ -263,6 +277,10 @@ def main():
     if coverage < 70:
         notes.append(f"⚠️ 실적일 커버리지 {coverage:.1f}% < 70% → 실적 제외 규칙이 일부 종목에만 적용됨. "
                      "다시 실행하면 캐시에 없는 종목을 이어서 받음")
+    recent = recent_earnings_coverage(names, earn, asof)
+    if recent < 70:
+        notes.append(f"⚠️ 최근 {RECENT_EARNINGS_DAYS}일 실적일 확보 종목 {recent:.1f}% < 70% → 실적일 캐시가 낡음 "
+                     "(이미 받은 종목은 다시 받지 않음). 최근 구간의 실적 제외 규칙이 일부 종목에만 적용됨")
 
     # ----- 저장 -----
     out = "results/backtest"
